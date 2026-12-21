@@ -1,0 +1,60 @@
+worker_processes auto;
+pid /tmp/nginx.pid;
+error_log /dev/stderr crit;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    access_log off;
+    client_body_temp_path /tmp/client;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    server {
+        listen 8443 ssl;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_certificate /ui/ui.crt;
+        ssl_certificate_key /ui/ui.key;
+        if ($http_host != "127.0.0.1:$EDGE_PORT") { return 421; }
+        absolute_redirect off;
+        root /srv;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        add_header Cache-Control "private, no-store" always;
+        location = / { return 302 /ui-v2/; }
+        location = /ui { return 302 /ui-v2/; }
+        location = /ui/ { return 302 /ui-v2/; }
+        location = /ui-v2 { return 302 /ui-v2/; }
+        location /ui-v2/assets/ {
+            add_header X-Content-Type-Options nosniff always;
+            add_header Cache-Control "public, max-age=31536000, immutable";
+            try_files $uri =404;
+        }
+        location /ui-v2/ { try_files $uri $uri/ /ui-v2/index.html; }
+        location ~ ^/(api/v1/|health$|ready$) {
+            # Preserve client Origin and CSRF headers for the HTTPS backend.
+            set $backend api:28181;
+            proxy_pass https://$backend;
+            proxy_ssl_verify on;
+            proxy_ssl_name api;
+            proxy_ssl_server_name on;
+            proxy_ssl_trusted_certificate /ui/api.crt;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-For "";
+            proxy_set_header X-Forwarded-Host "";
+            proxy_set_header X-Forwarded-Proto "";
+            proxy_set_header Forwarded "";
+            proxy_set_header Connection "";
+            proxy_http_version 1.1;
+            proxy_request_buffering off;
+            proxy_buffering off;
+            client_max_body_size 65m;
+            proxy_read_timeout 240s;
+        }
+        location / { return 404; }
+    }
+}

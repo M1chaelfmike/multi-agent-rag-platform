@@ -1,0 +1,46 @@
+schema_version: "v4.s1"
+
+api:
+  app_name: "Complex Document Processor"
+  host: "127.0.0.1"
+  port: 18181
+  asset_base_url: "http://127.0.0.1:18181"
+
+storage:
+  data_dir: "data"
+
+database:
+  host: "127.0.0.1"
+  port: 5432
+  name: "document_rag"
+  user: "cdp_app"
+  password_secret_ref: "DATABASE_PASSWORD"
+  pool:
+    size: 3
+    max_overflow: 2
+    timeout_seconds: 10
+    connect_timeout_seconds: 5
+
+minio:
+  endpoint: "127.0.0.1:9000"
+  secure: false
+  access_key_secret_ref: "MINIO_ACCESS_KEY"
+  secret_key_secret_ref: "MINIO_SECRET_KEY"
+  bucket: "complex-document-assets"
+  public_base_url: ""
+  originals_bucket: "cdp-originals"
+  artifacts_bucket: "cdp-artifacts"
+
+milvus:
+  uri: "http://127.0.0.1:19530"
+  token_secret_ref: "CDP_MILVUS_TOKEN"
+  timeout_seconds: 30.0
+  trusted_http_hosts: []
+
+mineru:
+  api_base_url: "http://127.0.0.1:18080"
+  vlm_server_url: "http://127.0.0.1:19292"
+
+logging:
+  level: "INFO"
+  format: "text"

@@ -1,0 +1,94 @@
+schema_version: "v4.s1"
+
+# Provider connection and transport policies only.
+# Dynamic model catalogs are managed in PostgreSQL (S3); do not add models.yaml.
+providers:
+  local:
+    display_name: "Local LlamaSwap"
+    kind: "local"
+    enabled: true
+    adapter: "llama_swap"
+    base_url: "http://127.0.0.1:19292/v1"
+    auth:
+      optional: true
+      secret_ref: "CDP_LOCAL_MODEL_API_KEY"
+      embedding_secret_ref: "CDP_EMBEDDING_API_KEY"
+    timeout:
+      caption_seconds: 120.0
+      embedding_seconds: 90.0
+      reranker_seconds: 90.0
+    retry:
+      caption_max_retries: 2
+      embedding_max_retries: 2
+      reranker_max_retries: 1
+    concurrency:
+      registry_slots_per_process: 1
+      caption_per_document: 3
+    supported_capabilities:
+      - "chat"
+      - "vlm_caption"
+      - "embedding"
+      - "reranker"
+    legacy_defaults:
+      vlm_model: "qwen3.5-4b"
+      embedding_model: "qwen3-embedding-0.6b"
+      rerank_model: "qwen3-reranker-0.6b"
+
+  cloud:
+    display_name: "SiliconFlow"
+    kind: "cloud"
+    enabled: true
+    adapter: "siliconflow"
+    base_url: "https://api.siliconflow.cn/v1"
+    auth:
+      optional: false
+      secret_ref: "SILICONFLOW_API_KEY"
+      legacy_secret_ref: "VLM_API_KEY"
+    timeout:
+      caption_seconds: 180.0
+      embedding_seconds: 90.0
+      reranker_seconds: 90.0
+    retry:
+      caption_max_retries: 2
+      embedding_max_retries: 2
+      reranker_max_retries: 1
+    concurrency:
+      registry_slots_per_process: 4
+      caption_per_document: 3
+    supported_capabilities:
+      - "chat"
+      - "vlm_caption"
+      - "embedding"
+      - "reranker"
+    retrieval_override:
+      base_url: ""
+      auth_secret_ref: "CDP_CLOUD_RETRIEVAL_API_KEY"
+      embedding_model: "BAAI/bge-m3"
+      embedding_dim: 1024
+      rerank_model: "BAAI/bge-reranker-v2-m3"
+    legacy_defaults:
+      vlm_model: "Qwen/Qwen3.5-4B"
+
+  deepseek:
+    display_name: "DeepSeek"
+    kind: "cloud"
+    enabled: false
+    adapter: "deepseek_chat"
+    base_url: "https://api.deepseek.com"
+    auth:
+      optional: false
+      secret_ref: "DEEPSEEK_API_KEY"
+    timeout:
+      caption_seconds: 120.0
+      embedding_seconds: 90.0
+      reranker_seconds: 90.0
+    retry:
+      caption_max_retries: 2
+      embedding_max_retries: 2
+      reranker_max_retries: 1
+    concurrency:
+      registry_slots_per_process: 4
+      caption_per_document: 3
+    supported_capabilities:
+      - "chat"
+      - "vlm_caption"

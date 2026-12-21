@@ -1,0 +1,45 @@
+schema_version: "v4.s1"
+
+infrastructure:
+  api:
+    host: "0.0.0.0"
+    port: 18181
+    asset_base_url: "http://127.0.0.1:18181"
+  storage:
+    data_dir: "/app/data"
+  database:
+    host: "agent-infra-postgres-1"
+    port: 5432
+    name: "document_rag"
+    user: "cdp_app"
+  minio:
+    endpoint: "milvus-minio:9000"
+    secure: false
+    bucket: "complex-document-assets"
+  milvus:
+    uri: "http://milvus-standalone:19530"
+    trusted_http_hosts:
+      - "rag-llama-swap"
+      - "milvus-standalone"
+  mineru:
+    api_base_url: "http://mineru:18080"
+    vlm_server_url: "http://rag-llama-swap:8080"
+
+providers:
+  local:
+    base_url: "http://rag-llama-swap:8080/v1"
+  cloud:
+    timeout:
+      caption_seconds: 120.0
+    legacy_defaults:
+      vlm_model: "Qwen/Qwen3.8-27B"
+
+processing:
+  execution_mode: "durable"
+  mineru:
+    backend: "vlm-http-client"
+    task_timeout_seconds: 3600.0
+  caption:
+    timeout_seconds: 120.0
+    max_concurrency: 3
+    max_retries: 2

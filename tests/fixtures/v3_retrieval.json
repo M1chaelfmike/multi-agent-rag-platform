@@ -1,0 +1,150 @@
+{
+  "scope": "synthetic evidence fixture; production relevance has not been human-validated",
+  "chunks": [
+    {
+      "id": "a1",
+      "document": "ecg-methods",
+      "text": "# ECG Methods\nA wearable lead-I electrode records ECG during ambulation. Motion artifacts were screened before segmentation."
+    },
+    {
+      "id": "a2",
+      "document": "ecg-methods",
+      "text": "## Deep calibration > Device setup\nTelemetry was relayed over BLE from model EMW-240 to the bedside workstation."
+    },
+    {
+      "id": "a3",
+      "document": "ecg-methods",
+      "text": "<table><tr><th>Metric</th><th>Result</th></tr><tr><td>AUC</td><td>0.94</td></tr><tr><td>Sensitivity</td><td>0.88</td></tr></table>"
+    },
+    {
+      "id": "a4",
+      "document": "ecg-methods",
+      "text": "> **Image description:** Figure 2 shows the electrode placement and a motion artifact window."
+    },
+    {
+      "id": "b1",
+      "document": "ppg-study",
+      "text": "# PPG cohort\nPhotoplethysmography measured peripheral pulse in 40 participants. Signal sampling was 100 Hz."
+    },
+    {
+      "id": "b2",
+      "document": "ppg-study",
+      "text": "## Inference > Feature windows\nPPG classification used 30-second windows to identify AF and normal sinus rhythm."
+    },
+    {
+      "id": "b3",
+      "document": "ppg-study",
+      "text": "## Results\nThe PPG baseline AUC was 0.71 and the reported sensitivity was 0.69."
+    },
+    {
+      "id": "b4",
+      "document": "ppg-study",
+      "text": "Vascular pulse arrival time was estimated from synchronized ECG and photoplethysmography."
+    },
+    {
+      "id": "c1",
+      "document": "device-notes",
+      "text": "# 设备对照\n佩戴设备 EMW-240 提供心电轨迹，连接通过 BLE 传输。"
+    },
+    {
+      "id": "c2",
+      "document": "device-notes",
+      "text": "## 运动伪影\n原始光电容积描记受到运动伪影影响，清理后用于心律失常筛查。"
+    },
+    {
+      "id": "c3",
+      "document": "device-notes",
+      "text": "Calibration in the reference notebook used EMW-245 rather than EMW-240."
+    },
+    {
+      "id": "c4",
+      "document": "device-notes",
+      "text": "## Sources\nThe monitor did not acquire electroencephalography (EEG)."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q1",
+      "query": "wearable ECG motion artifacts",
+      "relevance": {
+        "a1": 2,
+        "a4": 1
+      },
+      "evidence": "a1 describes wearing ECG and screening artifacts; a4 shows an example."
+    },
+    {
+      "id": "q2",
+      "query": "Device setup BLE relay",
+      "relevance": {
+        "a2": 2,
+        "c1": 1
+      },
+      "evidence": "a2 gives the nested device setup and BLE relay; c1 describes BLE."
+    },
+    {
+      "id": "q3",
+      "query": "AUC sensitivity 0.94 0.88",
+      "relevance": {
+        "a3": 2
+      },
+      "evidence": "a3 contains the only table with both values."
+    },
+    {
+      "id": "q4",
+      "query": "Figure 2 electrode placement",
+      "relevance": {
+        "a4": 2
+      },
+      "evidence": "a4 is the caption with Figure 2 and its placement."
+    },
+    {
+      "id": "q5",
+      "query": "Photoplethysmography sampling 100 Hz",
+      "relevance": {
+        "b1": 2
+      },
+      "evidence": "b1 gives the sampling rate."
+    },
+    {
+      "id": "q6",
+      "query": "PPG AF 30-second windows",
+      "relevance": {
+        "b2": 2
+      },
+      "evidence": "b2 gives the abbreviation, class and window."
+    },
+    {
+      "id": "q7",
+      "query": "EMW-245 calibration",
+      "relevance": {
+        "c3": 2
+      },
+      "evidence": "c3 distinguishes the two model numbers."
+    },
+    {
+      "id": "q8",
+      "query": "运动伪影 心律失常",
+      "relevance": {
+        "c2": 2
+      },
+      "evidence": "c2 explicitly links artifact removal and screening."
+    },
+    {
+      "id": "q9",
+      "query": "ECG synchronized with photoplethysmography",
+      "relevance": {
+        "b4": 2
+      },
+      "evidence": "b4 describes the two synchronized signals."
+    },
+    {
+      "id": "q10",
+      "query": "EMW-240 BLE 心电",
+      "relevance": {
+        "a2": 2,
+        "c1": 2
+      },
+      "evidence": "a2 and c1 identify both the device and BLE in different documents."
+    }
+  ]
+}

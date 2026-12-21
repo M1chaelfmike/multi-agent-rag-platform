@@ -1,0 +1,21 @@
+# Build only from a clean release archive. Supply digest-pinned images.
+ARG NODE_IMAGE
+ARG NGINX_IMAGE
+FROM ${NODE_IMAGE} AS build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.mjs frontend/v5Proxy.ts ./
+COPY frontend/src/ src/
+RUN npm run build && test -s dist/index.html
+
+FROM ${NGINX_IMAGE}
+RUN command -v curl && command -v envsubst
+COPY --from=build /frontend/dist/ /srv/ui-v2/
+COPY --from=build /frontend/src/assets/providers/LICENSE.txt /srv/ui-v2/provider-icons-LICENSE.txt
+COPY deployment/release/nginx.conf.template /etc/nginx/release.template
+ARG VERSION
+LABEL org.opencontainers.image.version=$VERSION
+USER 1000:1000
+ENTRYPOINT ["/bin/sh", "-ec"]
+CMD ["case $EDGE_PORT in 38181|18181) ;; *) exit 2;; esac; envsubst '$EDGE_PORT' < /etc/nginx/release.template > /tmp/nginx.conf; exec nginx -c /tmp/nginx.conf -g 'daemon off;'"]

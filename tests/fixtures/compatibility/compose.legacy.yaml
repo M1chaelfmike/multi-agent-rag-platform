@@ -1,0 +1,61 @@
+# V3 Legacy Mode Compose overlay (preserves the pre-V4 environment-only contract).
+# Usage:
+#   docker compose -f compose.yaml -f compose.legacy.yaml --env-file .env.docker.local up -d --wait
+
+x-legacy-env: &legacy-env
+  CDP_CONFIG_MODE: legacy
+  APP_HOST: 0.0.0.0
+  APP_PORT: '18181'
+  ASSET_BASE_URL: ${ASSET_BASE_URL:-http://127.0.0.1:18181}
+  DATA_DIR: /app/data
+  MAX_FILES_PER_BATCH: ${MAX_FILES_PER_BATCH:-10}
+  MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-50}
+  CDP_P3_EXECUTION_MODE: durable
+  DATABASE_HOST: ${DATABASE_HOST:-agent-infra-postgres-1}
+  DATABASE_PORT: ${DATABASE_PORT:-5432}
+  DATABASE_NAME: document_rag
+  DATABASE_USER: ${DATABASE_USER:-cdp_app}
+  DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in the Docker environment file}
+  MINIO_ENDPOINT: ${MINIO_ENDPOINT:-milvus-minio:9000}
+  MINIO_SECURE: ${MINIO_SECURE:-false}
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in the Docker environment file}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in the Docker environment file}
+  MINIO_BUCKET: ${MINIO_BUCKET:-complex-document-assets}
+  MINIO_PUBLIC_BASE_URL: ${MINIO_PUBLIC_BASE_URL:-}
+  MINERU_API_BASE_URL: http://mineru:18080
+  MINERU_BACKEND: vlm-http-client
+  MINERU_VLM_SERVER_URL: ${MINERU_VLM_SERVER_URL:-http://rag-llama-swap:8080}
+  MINERU_POLL_INTERVAL_SECONDS: ${MINERU_POLL_INTERVAL_SECONDS:-3}
+  MINERU_TASK_TIMEOUT_SECONDS: ${MINERU_TASK_TIMEOUT_SECONDS:-3600}
+  MINERU_MAX_CONCURRENT: '1'
+  VLM_API_BASE_URL: ${VLM_API_BASE_URL:-https://api.siliconflow.cn/v1}
+  VLM_MODEL: ${VLM_MODEL:-Qwen/Qwen3.8-27B}
+  VLM_API_KEY: ${VLM_API_KEY:?Set VLM_API_KEY in the Docker environment file}
+  VLM_TIMEOUT_SECONDS: ${VLM_TIMEOUT_SECONDS:-120}
+  VLM_MAX_CONCURRENCY: '3'
+  VLM_MAX_RETRIES: ${VLM_MAX_RETRIES:-2}
+  LLAMA_SWAP_BASE_URL: ${LLAMA_SWAP_BASE_URL:-http://rag-llama-swap:8080/v1}
+  CDP_LOCAL_MODEL_API_KEY: ${CDP_LOCAL_MODEL_API_KEY:-}
+  CDP_LOCAL_VLM_MODEL: ${CDP_LOCAL_VLM_MODEL:-qwen3.5-4b}
+  CDP_CLOUD_RETRIEVAL_URL: ${CDP_CLOUD_RETRIEVAL_URL:-}
+  CDP_CLOUD_RETRIEVAL_API_KEY: ${CDP_CLOUD_RETRIEVAL_API_KEY:-}
+  CDP_CLOUD_EMBEDDING_MODEL: ${CDP_CLOUD_EMBEDDING_MODEL:-BAAI/bge-m3}
+  CDP_CLOUD_EMBEDDING_DIM: ${CDP_CLOUD_EMBEDDING_DIM:-1024}
+  CDP_CLOUD_RERANK_MODEL: ${CDP_CLOUD_RERANK_MODEL:-BAAI/bge-reranker-v2-m3}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding-0.6b}
+  CDP_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding-0.6b}
+  RERANK_MODEL: ${RERANK_MODEL:-qwen3-reranker-0.6b}
+  CDP_EMBEDDING_BASE_URL: ${LLAMA_SWAP_BASE_URL:-http://rag-llama-swap:8080/v1}
+  CDP_EMBEDDING_API_KEY: ${CDP_EMBEDDING_API_KEY:-}
+  CDP_MILVUS_URI: ${CDP_MILVUS_URI:-http://milvus-standalone:19530}
+  CDP_MILVUS_TOKEN: ${CDP_MILVUS_TOKEN:-}
+  CDP_P5_TRUSTED_HTTP_HOSTS: ${CDP_P5_TRUSTED_HTTP_HOSTS:-rag-llama-swap,milvus-standalone}
+
+services:
+  api:
+    environment:
+      <<: *legacy-env
+
+  worker:
+    environment:
+      <<: *legacy-env

@@ -1,0 +1,3 @@
+# Preserve the exact verified bytes through Windows checkouts and git archive.
+/app/services/chunking/assets/**/tokenizer.json -text
+/deployment/release/milvus-wait.sh text eol=lf

@@ -1,0 +1,131 @@
+name: cdp-v5-rehearsal
+x-env: &env
+  CDP_DEPLOYMENT_TARGET: production
+  CDP_DATABASE_BOOTSTRAP: "1"
+  DATA_DIR: /app/bootstrap-data
+  CDP_DATA_DIR: /app/bootstrap-data
+  CDP_SETUP_DATABASE_TARGETS: cdp-v5-prod-postgres-1:5432
+  CDP_SETUP_DATABASE_NETWORKS: ${DB_NET:?required}
+  CDP_CONSOLE_ORIGIN: https://127.0.0.1:${EDGE_PORT:-38181}
+  CDP_ASSET_BASE_URL: https://127.0.0.1:${EDGE_PORT:-38181}
+  CDP_P3_EXECUTION_MODE: durable
+  CDP_PRIVATE_ORIGINALS: local
+  CDP_IDENTITY_BROWSER_SESSION_ONLY: "true"
+  CDP_V5_MAX_OPEN_STAGE: PUBLISHED
+  CDP_PROVIDER_ALIDNS: "1"
+  CDP_CONFIDENTIAL_TARGETS: ${CONFIDENTIAL_TARGETS:-}
+  CDP_PROVIDER_LOCAL_NETWORKS: ${INFRA_NET:-}
+  CDP_INFRASTRUCTURE_NETWORKS: ${INFRA_NET:-}
+  CDP_INFRASTRUCTURE_TARGETS: ${ALLOWED_TARGETS:-}
+  CDP_SETTINGS_PROBE_ALLOWED_HOSTS: ${PROBE_HOSTS:-}
+  CDP_INFRASTRUCTURE_BUCKETS: ${ALLOWED_BUCKETS:-}
+  CDP_INFRASTRUCTURE_MILVUS_DATABASES: ${ALLOWED_DATABASES:-}
+x-app: &app
+  image: cdp-v5-prod-app:${VERSION:?required}
+  entrypoint: [python, -m, deploy.guard]
+  restart: unless-stopped
+  environment: *env
+  networks: [db, infra]
+  depends_on:
+    postgres: {condition: service_healthy}
+  stop_grace_period: 60s
+x-health: &health
+  interval: 15s
+  timeout: 12s
+  retries: 4
+  start_period: 30s
+services:
+  postgres:
+    image: ${PG_IMAGE:?required}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cdp_v5_bootstrap
+      POSTGRES_DB: cdp_v5_prod
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    networks:
+      db:
+        aliases: [cdp-v5-prod-postgres-1]
+    secrets: [bootstrap_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, cdp_v5_bootstrap, -d, cdp_v5_prod]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      CDP_PRODUCTION_WORKFLOW_EXECUTOR_ENABLED: ${CDP_PRODUCTION_WORKFLOW_EXECUTOR_ENABLED:-0}
+    networks: [db, edge, infra]
+    build: {context: ../.., dockerfile: Dockerfile.v5, target: runtime, args: {VERSION: "${VERSION}"}}
+    command: [api]
+    volumes: [runtime_data:/app/bootstrap-data, tls:/tls:ro]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -m, deploy.guard, api, check]
+  worker:
+    <<: *app
+    command: [worker]
+    volumes: [runtime_data:/app/bootstrap-data, worker_secret:/run/secrets:ro]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -m, deploy.guard, worker, check]
+  frontend:
+    image: cdp-v5-prod-ui:${VERSION}
+    build:
+      context: ../..
+      dockerfile: deployment/release/Dockerfile.ui
+      args:
+        VERSION: ${VERSION}
+        NODE_IMAGE: ${NODE_IMAGE:?required}
+        NGINX_IMAGE: ${NGINX_IMAGE:?required}
+    restart: unless-stopped
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      EDGE_PORT: "${EDGE_PORT:-38181}"
+    volumes: [ui_tls:/ui:ro]
+    ports: ["127.0.0.1:${EDGE_PORT:-38181}:8443"]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=128m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, 'curl --fail --silent --cacert /ui/ui.crt -H "Host: 127.0.0.1:$$EDGE_PORT" https://127.0.0.1:8443/ui-v2/ > /dev/null']
+  maintenance:
+    image: cdp-v5-prod-app:${VERSION}
+    profiles: [maintenance]
+    networks: [db]
+    restart: "no"
+    user: "0:0"
+    entrypoint: [python, -m, deploy.maintenance]
+    environment:
+      <<: *env
+      PROJECT: ${COMPOSE_PROJECT_NAME}
+    secrets:
+      - source: bootstrap_password
+        target: /run/secrets-admin/bootstrap_password
+    volumes: [runtime_data:/app/bootstrap-data, worker_secret:/run/secrets, operator:/operator, tls:/tls, ui_tls:/ui]
+networks:
+  db:
+    internal: true
+    ipam:
+      config: [{subnet: "${DB_NET}"}]
+  edge: {}
+  infra:
+    external: true
+    name: ${INFRA_NETWORK:?required}
+volumes:
+  pgdata: {}
+  runtime_data: {}
+  worker_secret: {}
+  operator: {}
+  tls: {}
+  ui_tls: {}
+secrets:
+  bootstrap_password:
+    file: ${BOOTSTRAP_PASSWORD_FILE:?required}

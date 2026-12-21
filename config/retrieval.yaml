@@ -1,0 +1,53 @@
+schema_version: "v4.s1"
+
+# New knowledge-base default provider. Existing KB bindings are persisted in PostgreSQL (S4)
+# and are never overwritten by retrieval.yaml.
+default_provider_id: "cloud"
+
+profiles:
+  local:
+    display_name: "Local Retrieval"
+    provider_id: "local"
+  cloud:
+    display_name: "Cloud Retrieval"
+    provider_id: "cloud"
+
+embedding:
+  # Pure execution batch size (does not affect V1/V2 embedding fingerprint or Collection identity).
+  batch_size: 4
+  # Legacy/CLI fallback ceiling; active provider HTTP timeout/retry live in providers.yaml.
+  timeout_seconds: 90.0
+  max_retries: 2
+
+vector:
+  # Fixed V3/V4 vector index contract descriptors (algorithm/metric unchanged in S5).
+  metric: "COSINE"
+  consistency_level: "Strong"
+
+bm25:
+  # Fixed V3/V4 PostgreSQL BM25 contract descriptors (formula unchanged in S5).
+  k1: 1.2
+  b: 0.75
+  max_query_terms: 128
+
+rrf:
+  k: 60
+  max_candidates: 50
+
+reranker:
+  enabled_by_default: false
+  # Legacy fallback ceiling; active provider rerank HTTP timeout lives in providers.yaml.
+  timeout_seconds: 90.0
+  max_candidates: 50
+
+search:
+  default_mode: "vector"
+  candidate_top_k: 10
+  keyword_top_k: 10
+  final_top_k: 5
+  # Query-level safety bounds enforced on explicit request overrides.
+  max_candidate_top_k: 50
+  max_keyword_top_k: 50
+  max_final_top_k: 20
+  max_query_chars: 8000
+  max_ready_indexes: 250

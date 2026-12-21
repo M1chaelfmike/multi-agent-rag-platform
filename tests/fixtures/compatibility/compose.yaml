@@ -1,0 +1,260 @@
+name: complex-document-processor
+
+# V4 S2 standard deployment (YAML Mode + Docker Profile).
+# Non-secret connection and business defaults live in read-only mounted config/
+# (infrastructure.yaml, providers.yaml, processing.yaml, retrieval.yaml +
+# environments/docker.yaml). Only explicit operator overrides and secrets are
+# passed through without default values so legacy defaults never shadow YAML.
+#
+# Standard YAML Mode:
+#   docker compose --env-file .env.docker.secrets.local up -d --wait
+# Legacy V3 Compatibility Mode:
+#   docker compose -f compose.yaml -f compose.legacy.yaml --env-file .env.docker.local up -d --wait
+
+x-app: &app
+  image: ${CDP_RELEASE_IMAGE:-complex-document-processor-app:local}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  init: true
+  restart: unless-stopped
+  environment:
+    # Unified V4 YAML Mode selection
+    CDP_CONFIG_MODE: ${CDP_CONFIG_MODE:-yaml}
+    CDP_CONFIG_DIR: ${CDP_CONFIG_DIR:-/app/config}
+    CDP_CONFIG_PROFILE: ${CDP_CONFIG_PROFILE:-docker}
+    CDP_SECRETS_DIR: null
+    CDP_MODEL_ADMIN_ID: null
+    CDP_MODEL_ADMIN_TOKEN: null
+    CDP_MODEL_ADMIN_TOKEN_FILE: null
+    # Secret values and *_FILE secret-file pointers (pass-through only; unset -> omitted)
+    DATABASE_PASSWORD: null
+    DATABASE_PASSWORD_FILE: null
+    MINIO_ACCESS_KEY: null
+    MINIO_ACCESS_KEY_FILE: null
+    MINIO_SECRET_KEY: null
+    MINIO_SECRET_KEY_FILE: null
+    SILICONFLOW_API_KEY: null
+    SILICONFLOW_API_KEY_FILE: null
+    VLM_API_KEY: null
+    VLM_API_KEY_FILE: null
+    CDP_MILVUS_TOKEN: null
+    CDP_MILVUS_TOKEN_FILE: null
+    CDP_LOCAL_MODEL_API_KEY: null
+    CDP_LOCAL_MODEL_API_KEY_FILE: null
+    CDP_EMBEDDING_API_KEY: null
+    CDP_EMBEDDING_API_KEY_FILE: null
+    CDP_CLOUD_RETRIEVAL_API_KEY: null
+    CDP_CLOUD_RETRIEVAL_API_KEY_FILE: null
+    DEEPSEEK_API_KEY: null
+    DEEPSEEK_API_KEY_FILE: null
+    # Explicit V4 non-secret overrides (pass-through only; never inject defaults over YAML)
+    CDP_APP_NAME: null
+    CDP_APP_HOST: null
+    CDP_APP_PORT: null
+    CDP_ASSET_BASE_URL: null
+    CDP_DATA_DIR: null
+    CDP_EXECUTION_MODE: null
+    CDP_MAX_FILES_PER_BATCH: null
+    CDP_MAX_FILE_SIZE_MB: null
+    CDP_DATABASE_HOST: null
+    CDP_DATABASE_PORT: null
+    CDP_DATABASE_NAME: null
+    CDP_DATABASE_USER: null
+    CDP_DATABASE_SSL_MODE: null
+    CDP_DATABASE_POOL_SIZE: null
+    CDP_DATABASE_MAX_OVERFLOW: null
+    CDP_DATABASE_POOL_TIMEOUT_SECONDS: null
+    CDP_DATABASE_CONNECT_TIMEOUT_SECONDS: null
+    CDP_MINIO_ENDPOINT: null
+    CDP_MINIO_SECURE: null
+    CDP_MINIO_BUCKET: null
+    CDP_MINIO_ORIGINALS_BUCKET: null
+    CDP_MINIO_ARTIFACTS_BUCKET: null
+    CDP_MINIO_PUBLIC_BASE_URL: null
+    CDP_V4_MILVUS_URI: null
+    CDP_V4_MILVUS_TIMEOUT_SECONDS: null
+    CDP_TRUSTED_HTTP_HOSTS: null
+    CDP_MINERU_API_BASE_URL: null
+    CDP_MINERU_VLM_SERVER_URL: null
+    CDP_MINERU_HTTP_CONNECT_TIMEOUT_SECONDS: null
+    CDP_MINERU_HTTP_READ_TIMEOUT_SECONDS: null
+    CDP_MINERU_HTTP_WRITE_TIMEOUT_SECONDS: null
+    CDP_MINERU_HTTP_POOL_TIMEOUT_SECONDS: null
+    CDP_MINERU_BACKEND: null
+    CDP_MINERU_POLL_INTERVAL_SECONDS: null
+    CDP_MINERU_TASK_TIMEOUT_SECONDS: null
+    CDP_MINERU_MAX_CONCURRENT: null
+    CDP_LOCAL_BASE_URL: null
+    CDP_V4_LOCAL_VLM_MODEL: null
+    CDP_LOCAL_EMBEDDING_MODEL: null
+    CDP_LOCAL_RERANK_MODEL: null
+    CDP_CLOUD_BASE_URL: null
+    CDP_CLOUD_VLM_MODEL: null
+    CDP_V4_CLOUD_RETRIEVAL_URL: null
+    CDP_V4_CLOUD_EMBEDDING_MODEL: null
+    CDP_V4_CLOUD_EMBEDDING_DIM: null
+    CDP_V4_CLOUD_RERANK_MODEL: null
+    CDP_VLM_TIMEOUT_SECONDS: null
+    CDP_VLM_MAX_CONCURRENCY: null
+    CDP_VLM_TABLE_MAX_CONCURRENCY: null
+    CDP_VLM_RUNTIME_MAX_CONCURRENCY_CAP: null
+    CDP_VLM_MAX_RETRIES: null
+    CDP_VLM_CAPTION_LANGUAGE: null
+    CDP_UPLOAD_READ_CHUNK_BYTES: null
+    CDP_PIPELINE_STAGE_TIMEOUT_SECONDS: null
+    CDP_WORKER_LEASE_SECONDS: null
+    CDP_WORKER_HEARTBEAT_INTERVAL_SECONDS: null
+    CDP_WORKER_POLL_SECONDS: null
+    CDP_WORKER_MAX_ATTEMPTS: null
+    CDP_WORKER_RETRY_DELAY_SECONDS: null
+    CDP_WORKER_RECOVERY_BATCH_LIMIT: null
+    CDP_WORKER_AUTO_INDEX_RETRY_DELAY_SECONDS: null
+    CDP_WORKER_SHUTDOWN_GRACE_SECONDS: null
+    CDP_WORKER_CONCURRENCY: null
+    CDP_CHUNKER_VERSION: null
+    CDP_CHUNK_MAX_CHARS: null
+    CDP_CHUNK_MIN_CHARS: null
+    CDP_V4_EMBEDDING_BATCH_SIZE: null
+    CDP_V4_EMBEDDING_TIMEOUT_SECONDS: null
+    CDP_V4_EMBEDDING_MAX_RETRIES: null
+    CDP_V4_SEARCH_DEFAULT_MODE: null
+    CDP_V4_SEARCH_CANDIDATE_TOP_K: null
+    CDP_V4_SEARCH_KEYWORD_TOP_K: null
+    CDP_V4_SEARCH_FINAL_TOP_K: null
+    CDP_V4_SEARCH_MAX_CANDIDATE_TOP_K: null
+    CDP_V4_SEARCH_MAX_KEYWORD_TOP_K: null
+    CDP_V4_SEARCH_MAX_FINAL_TOP_K: null
+    CDP_V4_SEARCH_MAX_QUERY_CHARS: null
+    CDP_V4_SEARCH_MAX_READY_INDEXES: null
+    CDP_V4_RRF_K: null
+    CDP_V4_RRF_MAX_CANDIDATES: null
+    CDP_V4_RERANK_MAX_CANDIDATES: null
+    CDP_V4_RERANK_TIMEOUT_SECONDS: null
+    CDP_LOG_LEVEL: null
+    CDP_LOG_FORMAT: null
+    CDP_V4_RETRIEVAL_DEFAULT_PROVIDER: null
+    # Explicit legacy non-secret overrides (pass-through only; never inject defaults over YAML)
+    APP_NAME: null
+    APP_HOST: null
+    APP_PORT: null
+    ASSET_BASE_URL: null
+    DATA_DIR: null
+    MAX_FILES_PER_BATCH: null
+    MAX_FILE_SIZE_MB: null
+    CDP_P3_EXECUTION_MODE: null
+    DATABASE_HOST: null
+    DATABASE_PORT: null
+    DATABASE_NAME: null
+    DATABASE_USER: null
+    DATABASE_SSL_MODE: null
+    DATABASE_POOL_SIZE: null
+    DATABASE_MAX_OVERFLOW: null
+    DATABASE_POOL_TIMEOUT_SECONDS: null
+    DATABASE_CONNECT_TIMEOUT_SECONDS: null
+    MINIO_ENDPOINT: null
+    MINIO_SECURE: null
+    MINIO_BUCKET: null
+    CDP_ORIGINALS_BUCKET: null
+    CDP_ARTIFACTS_BUCKET: null
+    MINIO_PUBLIC_BASE_URL: null
+    CDP_MILVUS_URI: null
+    CDP_MILVUS_TIMEOUT_SECONDS: null
+    CDP_P5_TRUSTED_HTTP_HOSTS: null
+    MINERU_API_BASE_URL: null
+    MINERU_BACKEND: null
+    MINERU_VLM_SERVER_URL: null
+    MINERU_POLL_INTERVAL_SECONDS: null
+    MINERU_TASK_TIMEOUT_SECONDS: null
+    MINERU_MAX_CONCURRENT: null
+    VLM_API_BASE_URL: null
+    VLM_MODEL: null
+    VLM_TIMEOUT_SECONDS: null
+    VLM_MAX_CONCURRENCY: null
+    VLM_MAX_RETRIES: null
+    VLM_CAPTION_LANGUAGE: null
+    LLAMA_SWAP_BASE_URL: null
+    CDP_LOCAL_VLM_MODEL: null
+    CDP_CLOUD_RETRIEVAL_URL: null
+    CDP_CLOUD_EMBEDDING_MODEL: null
+    CDP_CLOUD_EMBEDDING_DIM: null
+    CDP_CLOUD_RERANK_MODEL: null
+    EMBEDDING_MODEL: null
+    CDP_EMBEDDING_MODEL: null
+    RERANK_MODEL: null
+    CDP_EMBEDDING_BASE_URL: null
+    LOG_LEVEL: null
+    CDP_RETRIEVAL_DEFAULT_PROVIDER: null
+  volumes:
+    - type: bind
+      source: ${CDP_HOST_CONFIG_DIR:-./config}
+      target: /app/config
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${CDP_HOST_DATA_DIR:-./data}
+      target: /app/data
+      bind:
+        create_host_path: false
+  networks:
+    - default
+    - agent-infra
+
+services:
+  api:
+    <<: *app
+    image: ${CDP_RELEASE_IMAGE:-${CDP_API_IMAGE:-complex-document-processor-app:local}}
+    ports:
+      - "127.0.0.1:${CDP_API_HOST_PORT:-28181}:${CDP_API_CONTAINER_PORT:-18181}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; from app.core.config import get_settings; p = get_settings().APP_PORT; r = json.load(urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=3)); raise SystemExit(0 if r['status'] == 'ok' and r['processing_execution_mode'] == 'durable' else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: ["python", "scripts/p3_run_worker.py", "--enable", "--loop"]
+    stop_grace_period: ${CDP_WORKER_STOP_GRACE_PERIOD:-75m}
+    depends_on:
+      mineru:
+        condition: service_healthy
+
+  mineru:
+    image: complex-document-processor-mineru:3.1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.mineru
+    init: true
+    restart: unless-stopped
+    environment:
+      MINERU_API_MAX_CONCURRENT_REQUESTS: '1'
+      MINERU_API_OUTPUT_ROOT: /mineru/tasks
+      MINERU_VL_MODEL_NAME: mineru2.5-pro-1.2b
+      MINERU_DEVICE_MODE: cpu
+      HF_HOME: /mineru/cache/huggingface
+      MODELSCOPE_CACHE: /mineru/cache/modelscope
+      XDG_CACHE_HOME: /mineru/cache
+    volumes:
+      - mineru-cache:/mineru/cache
+      - mineru-tasks:/mineru/tasks
+    networks:
+      - default
+      - agent-infra
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; r = json.load(urllib.request.urlopen('http://127.0.0.1:18080/health', timeout=3)); raise SystemExit(0 if r['status'] == 'healthy' and r['version'] == '3.1.0' else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  agent-infra:
+    name: ${CDP_INFRA_NETWORK:-agent-infra_default}
+    external: true
+
+volumes:
+  mineru-cache:
+  mineru-tasks:

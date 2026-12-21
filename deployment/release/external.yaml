@@ -1,0 +1,15 @@
+# Overlay for compose.yaml. The database and its network belong to infra.yaml.
+services:
+  postgres:
+    profiles: [unused-embedded]
+  api:
+    depends_on: !reset {}
+  worker:
+    depends_on: !reset {}
+networks:
+  db: !override
+    name: ${DB_NETWORK:?required}
+    external: true
+  edge:
+    ipam:
+      config: [{subnet: "${EDGE_NET:?required}"}]

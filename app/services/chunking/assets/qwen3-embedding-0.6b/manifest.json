@@ -1,0 +1,11 @@
+{
+  "tokenizer_id": "Qwen/Qwen3-Embedding-0.6B",
+  "model_id": "Qwen/Qwen3-Embedding-0.6B",
+  "tokenizer_revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "asset_file": "tokenizer.json",
+  "tokenizer_asset_sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+  "tokenizer_library": "tokenizers",
+  "tokenizer_library_version": "0.23.3",
+  "source_url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/resolve/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/tokenizer.json",
+  "license": "Apache-2.0"
+}

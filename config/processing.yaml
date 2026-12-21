@@ -1,0 +1,49 @@
+schema_version: "v4.s1"
+
+# Process-level execution switch: "legacy" (in-process) or "durable" (PostgreSQL Worker).
+execution_mode: "legacy"
+
+upload:
+  max_files_per_batch: 10
+  max_file_size_mb: 50
+  read_chunk_bytes: 1048576
+
+pipeline:
+  # Stage-level deadline guard (distinct from HTTP timeouts and MinerU task timeout).
+  stage_timeout_seconds: 7200.0
+
+mineru:
+  # Task-level MinerU parsing policy. Connection URL and HTTP timeouts live in infrastructure.yaml.
+  backend: "vlm-http-client"
+  poll_interval_seconds: 3.0
+  task_timeout_seconds: 3600.0
+  max_concurrent: 1
+
+worker:
+  # Process-level Worker lifecycle & lease parameters.
+  lease_seconds: 90
+  heartbeat_interval_seconds: 30.0
+  poll_seconds: 5.0
+  # Default max_attempts snapshotted onto each new ProcessingRun at enqueue time.
+  max_attempts: 3
+  retry_delay_seconds: 60
+  recovery_batch_limit: 100
+  auto_index_retry_delay_seconds: 15
+  shutdown_grace_seconds: 4500
+  concurrency: 1
+
+caption:
+  # Default task-level caption parameters snapshotted into processing_run_model_configs.
+  timeout_seconds: 180.0
+  max_concurrency: 3
+  table_max_concurrency: 3
+  max_retries: 2
+  default_language: "auto"
+  # Process-level runtime safety cap; never mutates stored task snapshots.
+  runtime_max_concurrency_cap: 8
+
+chunking:
+  # Versioned chunking parameters participating in ChunkBuild identity (config_sha256).
+  version: "markdown-structure-v1.4"
+  max_chars: 1600
+  min_chars: 300

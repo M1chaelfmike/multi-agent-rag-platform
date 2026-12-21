@@ -1,0 +1,93 @@
+name: cdp-infra
+services:
+  postgres:
+    image: ${PG_IMAGE:?required}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cdp_v5_bootstrap
+      POSTGRES_DB: cdp_v5_prod
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [bootstrap_password]
+    networks:
+      db:
+        aliases: [cdp-v5-prod-postgres-1, cdp-v5-dev-postgres-1]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, cdp_v5_bootstrap, -d, cdp_v5_prod]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  etcd:
+    image: ${ETCD_IMAGE:?required}
+    command: [etcd, --advertise-client-urls=http://cdp-vector-etcd:2379, --listen-client-urls=http://0.0.0.0:2379, --data-dir=/etcd]
+    restart: unless-stopped
+    networks:
+      metadata:
+        aliases: [cdp-vector-etcd]
+    volumes: [metadata:/etcd]
+    healthcheck:
+      test: [CMD, etcdctl, endpoint, health]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  vector:
+    image: ${MILVUS_IMAGE:?required}
+    restart: unless-stopped
+    environment:
+      ETCD_ENDPOINTS: cdp-vector-etcd:2379
+      MINIO_ADDRESS: ${OBJECT_HOST:?required}:9000
+      MINIO_BUCKETNAME: cdp-milvus-backend
+      COMMON_SECURITY_AUTHORIZATIONENABLED: "true"
+      MQ_TYPE: woodpecker
+      MILVUS_WAIT_SECONDS: "180"
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        for key in access secret root; do
+          test -s "/auth/$$key"
+          test -r "/auth/$$key"
+        done
+        export MINIO_ACCESS_KEY_ID="$$(cat /auth/access)"
+        export MINIO_SECRET_ACCESS_KEY="$$(cat /auth/secret)"
+        export COMMON_SECURITY_DEFAULTROOTPASSWORD="$$(cat /auth/root)"
+        exec bash /milvus-wait.sh milvus run standalone
+    volumes:
+      - vector:/var/lib/milvus
+      - auth:/auth:ro
+      - ./milvus-wait.sh:/milvus-wait.sh:ro
+    networks:
+      metadata: {}
+      infra:
+        aliases: ["${VECTOR_HOST:?required}"]
+    depends_on:
+      etcd: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:9091/healthz]
+      start_period: 270s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    stop_grace_period: 90s
+volumes:
+  pgdata: {}
+  metadata: {}
+  vector: {}
+  auth: {}
+  admin: {}
+networks:
+  db:
+    internal: true
+    ipam:
+      config: [{subnet: "${DB_NET:?required}"}]
+  metadata:
+    internal: true
+    ipam:
+      config: [{subnet: "${META_NET:?required}"}]
+  infra:
+    external: true
+    name: ${INFRA_NETWORK:?required}
+secrets:
+  bootstrap_password:
+    file: ${BOOTSTRAP_PASSWORD_FILE:?required}

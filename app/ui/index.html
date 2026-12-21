@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>文档处理控制台</title>
+  <link rel="stylesheet" href="console.css?v=4">
+  <script src="vendor/marked-18.3.0.umd.js" defer></script>
+  <script src="vendor/dompurify-3.5.0.min.js" defer></script>
+  <script src="console.js?v=5" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#library"><span class="brand-mark">C</span><span>文档处理<small>Complex Document Processor</small></span></a>
+    <label for="kb">当前知识库</label>
+    <select id="kb" aria-label="当前知识库"></select>
+    <nav aria-label="工作区">
+      <a href="#library" aria-current="page">知识库</a>
+      <a href="#processing">上传与处理</a>
+      <a href="#documents">文档与 Chunk</a>
+      <a href="#indexing">向量索引</a>
+      <a href="#search">检索与重排序</a>
+    </nav>
+    <a class="api-docs" href="/docs">API 文档 ↗</a>
+  </aside>
+  <main>
+    <header class="workspace">
+      <div><p class="eyebrow">工作区</p><h1 id="workspace-title">知识库</h1></div>
+      <p id="system-health" class="state">正在连接服务</p>
+    </header>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+
+    <section id="library" class="view">
+      <div class="card" id="kb-details" hidden>
+        <div class="card-head">
+          <div><h2 id="kb-name"></h2><span class="muted" id="kb-status"></span></div>
+          <div class="row-actions">
+            <button id="edit-kb" class="secondary" type="button">编辑知识库</button>
+            <button id="delete-kb" class="danger" type="button">删除知识库</button>
+          </div>
+        </div>
+        <p id="kb-description" class="preserve-lines" hidden></p>
+        <p class="muted"><span id="kb-embedding"></span> · <a href="#indexing">管理 Embedding</a></p>
+      </div>
+      <div class="overview">
+        <div><span>文档</span><strong id="metric-docs">–</strong></div>
+        <div><span>有效索引</span><strong id="metric-indexes">–</strong></div>
+        <div><span>已索引 Chunk</span><strong id="metric-chunks">–</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>知识库文档</h2><div class="row-actions">
+          <button id="add-existing" class="secondary" type="button" disabled>添加已有文档</button>
+          <button id="add-pdf" type="button" disabled>上传 PDF</button>
+          <button id="refresh-kb" class="secondary" type="button">刷新</button>
+        </div></div>
+        <div class="table-wrap"><table><thead><tr><th>文档</th><th>索引</th><th>Chunk</th><th>操作</th></tr></thead><tbody id="library-rows"></tbody></table></div>
+        <p id="empty-library" class="muted">选择或创建知识库后查看文档。</p>
+      </div>
+      <div class="card">
+        <h2>创建知识库</h2>
+        <form id="create-kb" class="form">
+          <label>名称<input name="name" required maxlength="200" placeholder="研究资料"></label>
+          <label>说明<textarea name="description" maxlength="5000" rows="2" placeholder="可选"></textarea></label>
+          <button type="submit">创建知识库</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="processing" class="view" hidden>
+      <div class="card">
+        <h2>上传 PDF</h2>
+        <form id="upload-form" class="form">
+          <label class="file-field">选择文件<input id="pdfs" name="files" type="file" accept="application/pdf,.pdf" multiple required></label>
+          <div id="caption-model"></div>
+          <div class="fields">
+            <label>并发数<input id="caption-concurrency" type="number" min="1" max="8" value="3" required></label>
+            <label>单图重试<input id="caption-retries" type="number" min="0" max="4" value="2" required></label>
+          </div>
+          <p id="upload-summary" class="muted"></p>
+          <progress id="upload-progress" max="100" value="0" aria-label="上传进度" hidden></progress>
+          <button id="submit-upload" type="submit">上传并处理</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>处理历史</h2><button id="refresh-history" class="secondary" type="button">刷新</button></div>
+        <div class="fields history-filters">
+          <label>范围<select id="history-scope"><option value="all">所有文档</option><option value="kb">当前知识库</option></select></label>
+          <label>状态<select id="history-status">
+            <option value="">全部状态</option><option value="queued">排队中</option><option value="running">运行中</option>
+            <option value="completed">已完成</option><option value="failed">失败</option>
+            <option value="interrupted">已中断</option><option value="cancelled">已取消</option>
+          </select></label>
+        </div>
+        <div class="table-wrap"><table aria-label="处理历史">
+          <thead><tr><th>文档</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table></div>
+        <div class="page-footer">
+          <p id="history-page" class="muted" role="status">正在读取处理历史…</p>
+          <div class="paging" role="group" aria-label="处理历史分页">
+            <button id="history-prev" class="secondary" type="button" disabled>上一页</button>
+            <button id="history-next" class="secondary" type="button" disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="documents" class="view" hidden>
+      <div class="card">
+        <h2>文档与任务</h2>
+        <div class="fields">
+          <label>文档<select id="document"></select></label>
+          <label>处理记录<select id="run"></select></label>
+        </div>
+        <div id="document-details" class="details"></div>
+        <div id="run-details" class="details"></div>
+        <div class="row-actions">
+          <button id="refresh-run" class="secondary" type="button" disabled>刷新记录</button>
+          <button id="retry-run" type="button" hidden>从断点重试</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Markdown 预览</h2><button id="toggle-source" class="secondary" type="button" disabled>查看源文</button></div>
+        <div id="markdown-preview" class="markdown"></div>
+        <pre id="markdown-source" class="chunk-text" hidden></pre>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="chunk-heading" tabindex="-1">Chunk</h2>
+          <div class="paging" role="group" aria-label="Chunk 顶部分页">
+            <button class="secondary" type="button" id="chunk-prev" data-chunk-page="-1" disabled>上一页</button>
+            <button class="secondary" type="button" id="chunk-next" data-chunk-page="1" disabled>下一页</button>
+          </div>
+        </div>
+        <label>ChunkBuild<select id="chunk-build"></select></label>
+        <p id="chunk-meta" class="muted" role="status"></p>
+        <div id="chunks" class="results"></div>
+        <div class="chunk-paging-footer" id="chunk-paging-footer" hidden>
+          <span id="chunk-meta-bottom" class="muted"></span>
+          <div class="paging" role="group" aria-label="Chunk 底部分页">
+            <button class="secondary" type="button" id="chunk-prev-bottom" data-chunk-page="-1" data-scroll-to-chunks disabled>上一页</button>
+            <button class="secondary" type="button" id="chunk-next-bottom" data-chunk-page="1" data-scroll-to-chunks disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="indexing" class="view" hidden>
+      <div class="card">
+        <h2>知识库 Embedding</h2>
+        <p id="index-binding" class="details"></p>
+        <div id="embedding-model"></div>
+        <div class="actions">
+          <button id="set-embedding" type="button" disabled>绑定 Embedding</button>
+        </div>
+        <progress id="rebuild-progress" max="1" value="0" aria-label="整库重建进度" hidden></progress>
+        <p id="rebuild-details" class="details" aria-live="polite" hidden></p>
+      </div>
+      <div class="card">
+        <h2>创建文档索引</h2>
+        <label>源 ProcessingRun<select id="index-run"></select></label>
+        <div class="actions">
+          <button id="check-index" type="button" class="secondary">检查兼容性</button>
+          <button id="build-index" type="button" disabled>创建索引</button>
+        </div>
+        <p id="compatibility" class="muted" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>索引任务</h2>
+        <progress id="index-progress" max="1" value="0" aria-label="索引进度" hidden></progress>
+        <div id="index-details" class="details"><p class="muted">提交任务后可查看阶段和进度。</p></div>
+      </div>
+    </section>
+
+    <section id="search" class="view" hidden>
+      <div class="card">
+        <h2>知识库检索</h2>
+        <p id="search-binding" class="details"></p>
+        <form id="search-form" class="form">
+          <label>查询<textarea id="query" required maxlength="8000" rows="3" placeholder="输入要在文档中查找的问题"></textarea></label>
+          <div class="fields">
+            <label>候选数<input id="candidate-k" required type="number" min="1" max="50" value="10"></label>
+            <label>返回数<input id="final-k" required type="number" min="1" max="20" value="5"></label>
+          </div>
+          <label class="inline"><input id="use-rerank" type="checkbox"> 启用 Reranker</label>
+          <div id="reranking-model" class="details" hidden>
+            <p id="paired-reranker"></p>
+            <button id="verify-reranker" class="secondary" type="button">验证配对模型</button>
+          </div>
+          <button type="submit" id="search-button" disabled>执行检索</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>检索结果</h2><span id="search-meta" class="muted"></span></div>
+        <div id="search-results" class="results"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="kb-dialog" aria-labelledby="edit-kb-title">
+    <form id="edit-kb-form" class="form">
+      <h2 id="edit-kb-title">编辑知识库</h2>
+      <label>名称<input name="name" maxlength="200" required></label>
+      <label>说明<textarea name="description" maxlength="5000" rows="3"></textarea></label>
+      <label>状态<select name="status"><option value="active">启用</option><option value="archived">归档</option></select></label>
+      <p class="dialog-error" role="alert" hidden></p>
+      <div class="row-actions"><button type="submit">保存知识库</button><button type="button" class="secondary" data-close-dialog>取消</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="document-dialog" aria-labelledby="edit-document-title">
+    <form id="edit-document-form" class="form">
+      <h2 id="edit-document-title">编辑文档</h2>
+      <label>标题<input name="title" maxlength="1000"></label>
+      <label>DOI<input name="doi" maxlength="255"></label>
+      <div class="fields">
+        <label>语言<input name="language" maxlength="16"></label>
+        <label>页数<input name="page_count" type="number" min="1" max="2147483647" step="1"></label>
+      </div>
+      <label>文档类型<input name="document_type" maxlength="40" required></label>
+      <p class="muted">这里修改文档本身，其他引用这份文档的知识库也会看到更新。</p>
+      <p class="dialog-error" role="alert" hidden></p>
+      <div class="row-actions"><button type="submit">保存文档</button><button type="button" class="secondary" data-close-dialog>取消</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="attach-dialog" aria-labelledby="attach-title">
+    <form id="attach-form" class="form">
+      <h2 id="attach-title">添加已有文档</h2>
+      <label>搜索标题<input id="attach-search" type="search" autocomplete="off"></label>
+      <label>文档<select id="attach-document" required></select></label>
+      <p id="attach-status" class="muted" role="status"></p>
+      <p class="dialog-error" role="alert" hidden></p>
+      <div class="row-actions"><button id="attach-submit" type="submit" disabled>添加到知识库</button><button type="button" class="secondary" data-close-dialog>取消</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
